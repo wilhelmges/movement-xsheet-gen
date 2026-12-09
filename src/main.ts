@@ -4,7 +4,7 @@ import ExcelJS from  "exceljs-community"
 async function main() {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile('../data/input.xlsx');
-    const worksheet = workbook.getWorksheet('Sheet1');
+    const worksheet = workbook.getWorksheet('neoupr');
     if (!worksheet) {
         throw new Error('Worksheet not found');
     }
