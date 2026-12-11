@@ -5,6 +5,107 @@ const input = '../data/input.xlsx'
 const output = '../data/output.xlsx'
 const positioned = "на позиції"
 
+async function prepareExcelSHReport() {
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.readFile(input);
+    let worksheet = workbook.getWorksheet("NewSheet");
+    if (worksheet) workbook.removeWorksheet(worksheet.id);
+    worksheet = workbook.addWorksheet("NewSheet");
+    workbook.views = [{activeTab: worksheet.id - 1,}];
+
+    const meta: { [key: string]: string } = await getWorkbookMeta()
+    worksheet.getCell("A1").value = meta.header;
+    worksheet.mergeCells("A1:N1");
+    worksheet.getCell("A2").value = "№ п/п"
+    worksheet.getCell("B2").value = "Назва позиції"
+    await fillPersonRows(worksheet)
+    // worksheet.getCell(3, 4).value = "Test";
+    await workbook.xlsx.writeFile(output)
+}
+
+async function fillPersonRows(worksheet: Object) {
+    const persons = await getRowsFromPersonsTable()
+    const paymentBaskets = {100:[],170:[],270:[]}
+    //console.log(persons)
+    let prevdep = persons[0][1]
+    let cell = worksheet.getCell(3, 2)
+    cell.value = prevdep; cell.alignment = {vertical: "middle"};
+    const l = persons.length
+    let sheetrow = 3
+    let mergeStart = 3, mergeEnd
+    let i = 0
+    while (i < l && persons[i][15] === positioned) {
+        console.log(i,sheetrow,persons[i][5], persons[i][14])
+        const paymentRate = parseInt(persons[i][5])
+        if ([100, 170, 270].includes(paymentRate)){
+            paymentBaskets[paymentRate].push(persons[i][14])
+        }
+
+        if (persons[i][1] !== prevdep) {
+            worksheet.mergeCells(sheetrow, 1, sheetrow, 15);
+            let cell = worksheet.getCell(sheetrow, 1);
+            cell.value = "";
+            cell.fill = {
+                type: "pattern",
+                pattern: "solid",
+                fgColor: { argb: "FFD9D9D9" },
+            };
+            sheetrow++
+            worksheet.getCell(sheetrow,1).value = persons[i][0]
+            worksheet.getCell(sheetrow,4).value = persons[i][3]
+            worksheet.mergeCells(mergeStart,2,mergeEnd, 2)
+            prevdep = persons[i][1]
+            mergeStart = sheetrow
+            mergeEnd = sheetrow
+            cell = worksheet.getCell(sheetrow, 2)
+            cell.value = persons[i][1]; cell.alignment = {vertical: "middle"};
+        } else {
+            worksheet.getCell(sheetrow,1).value = persons[i][0]
+            worksheet.getCell(sheetrow,4).value = persons[i][3]
+            mergeEnd = sheetrow
+        }
+        i++; sheetrow++
+    }
+    worksheet.mergeCells(mergeStart,2,sheetrow-1, 2)
+    worksheet.mergeCells(sheetrow, 1, sheetrow, 15);
+    cell = worksheet.getCell(sheetrow, 1);
+    cell.value = "";
+    cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: "FFD9D9D9" },
+    };
+    sheetrow++
+
+    for (i; i < persons.length; i++) {
+        worksheet.getCell(sheetrow,1).value = persons[i][0]
+        worksheet.getCell(sheetrow,4).value = persons[i][3]
+        sheetrow++
+    }
+
+    await renderPaymentBaskets(worksheet, paymentBaskets)
+    console.log(paymentBaskets)
+}
+
+async function renderPaymentBaskets(worksheet, paymentBaskets){
+    let cell
+    cell = worksheet.getCell("Q3")
+    cell.value = 100; cell.alignment = {vertical: "middle", horizontal:"center"};
+    worksheet.mergeCells("Q3:Q5")
+    cell = worksheet.getCell("R3")
+    cell.value = paymentBaskets[100].join(", "); cell.alignment = {vertical: "center", horizontal:"center"};
+    worksheet.mergeCells("R3:Z5")
+
+    cell = worksheet.getCell("Q7")
+    cell.value = 170; cell.alignment = {vertical: "middle", horizontal:"center"};
+    worksheet.mergeCells("Q7:Q9")
+    cell = worksheet.getCell("R7")
+    cell.value = paymentBaskets[170].join(", "); cell.alignment = {vertical: "middle", horizontal:"center"};
+    worksheet.mergeCells("R7:Z9")
+
+    worksheet.getCell("Q13").value = 270
+}
+
 async function getRowsFromPersonsTable() {
     const workbook = new ExcelJS.Workbook();
     await workbook.xlsx.readFile(input);
@@ -80,79 +181,6 @@ function getCellText(value: unknown): string {
         return "";
     }
     return "";
-}
-
-async function prepareExcelSHReport() {
-    const workbook = new ExcelJS.Workbook();
-    await workbook.xlsx.readFile(input);
-    let worksheet = workbook.getWorksheet("NewSheet");
-    if (worksheet) workbook.removeWorksheet(worksheet.id);
-    worksheet = workbook.addWorksheet("NewSheet");
-    workbook.views = [{activeTab: worksheet.id - 1,}];
-
-    const meta: { [key: string]: string } = await getWorkbookMeta()
-    worksheet.getCell("A1").value = meta.header;
-    worksheet.mergeCells("A1:N1");
-    worksheet.getCell("A2").value = "№ п/п"
-    worksheet.getCell("B2").value = "Назва позиції"
-    await fillPersonRows(worksheet)
-    // worksheet.getCell(3, 4).value = "Test";
-    await workbook.xlsx.writeFile(output)
-}
-
-async function fillPersonRows(worksheet: Object) {
-    const persons = await getRowsFromPersonsTable()
-    //console.log(persons)
-    let prevdep = persons[0][1]
-    let cell = worksheet.getCell(3, 2)
-    cell.value = prevdep; cell.alignment = {vertical: "middle"};
-    const l = persons.length
-    let sheetrow = 3
-    let mergeStart = 3, mergeEnd
-    let i = 0
-    while (i < l && persons[i][15] === positioned) {
-        console.log(i,sheetrow, persons[i][1])
-        if (persons[i][1] !== prevdep) {
-            worksheet.mergeCells(sheetrow, 1, sheetrow, 15);
-            let cell = worksheet.getCell(sheetrow, 1);
-            cell.value = "";
-            cell.fill = {
-                type: "pattern",
-                pattern: "solid",
-                fgColor: { argb: "FFD9D9D9" },
-            };
-            sheetrow++
-            worksheet.getCell(sheetrow,1).value = persons[i][0]
-            worksheet.getCell(sheetrow,4).value = persons[i][3]
-            worksheet.mergeCells(mergeStart,2,mergeEnd, 2)
-            prevdep = persons[i][1]
-            mergeStart = sheetrow
-            mergeEnd = sheetrow
-            cell = worksheet.getCell(sheetrow, 2)
-            cell.value = persons[i][1]; cell.alignment = {vertical: "middle"};
-        } else {
-            worksheet.getCell(sheetrow,1).value = persons[i][0]
-            worksheet.getCell(sheetrow,4).value = persons[i][3]
-            mergeEnd = sheetrow
-        }
-        i++; sheetrow++
-    }
-    worksheet.mergeCells(mergeStart,2,sheetrow-1, 2)
-    worksheet.mergeCells(sheetrow, 1, sheetrow, 15);
-    cell = worksheet.getCell(sheetrow, 1);
-    cell.value = "";
-    cell.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: "FFD9D9D9" },
-    };
-    sheetrow++
-
-    for (i; i < persons.length; i++) {
-        worksheet.getCell(sheetrow,1).value = persons[i][0]
-        worksheet.getCell(sheetrow,4).value = persons[i][3]
-        sheetrow++
-    }
 }
 
 async function clearConditionalFormattingInvalid() {
