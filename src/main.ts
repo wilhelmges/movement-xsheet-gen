@@ -18,6 +18,10 @@ async function prepareExcelSHReport() {
     worksheet.mergeCells("A1:N1");
     worksheet.getCell("A2").value = "№ п/п"
     worksheet.getCell("B2").value = "Назва позиції"
+
+    worksheet.getColumn(4).width = 30;
+    worksheet.getColumn(15).width = 35;
+
     await fillPersonRows(worksheet)
     // worksheet.getCell(3, 4).value = "Test";
     await workbook.xlsx.writeFile(output)
@@ -51,8 +55,8 @@ async function fillPersonRows(worksheet: Object) {
                 fgColor: { argb: "FFD9D9D9" },
             };
             sheetrow++
-            worksheet.getCell(sheetrow,1).value = persons[i][0]
-            worksheet.getCell(sheetrow,4).value = persons[i][3]
+            renderPersonRow(persons[i], worksheet, sheetrow)
+
             worksheet.mergeCells(mergeStart,2,mergeEnd, 2)
             prevdep = persons[i][1]
             mergeStart = sheetrow
@@ -60,8 +64,7 @@ async function fillPersonRows(worksheet: Object) {
             cell = worksheet.getCell(sheetrow, 2)
             cell.value = persons[i][1]; cell.alignment = {vertical: "middle"};
         } else {
-            worksheet.getCell(sheetrow,1).value = persons[i][0]
-            worksheet.getCell(sheetrow,4).value = persons[i][3]
+            renderPersonRow(persons[i], worksheet, sheetrow)
             mergeEnd = sheetrow
         }
         i++; sheetrow++
@@ -78,13 +81,23 @@ async function fillPersonRows(worksheet: Object) {
     sheetrow++
 
     for (i; i < persons.length; i++) {
-        worksheet.getCell(sheetrow,1).value = persons[i][0]
-        worksheet.getCell(sheetrow,4).value = persons[i][3]
+        worksheet.getCell(sheetrow,2).value = persons[i][1]
+        renderPersonRow(persons[i], worksheet, sheetrow)
         sheetrow++
     }
 
     await renderPaymentBaskets(worksheet, paymentBaskets)
     console.log(paymentBaskets)
+}
+
+function renderPersonRow(person, worksheet, sheetrow: number){
+    worksheet.getCell(sheetrow,1).value = person[0]
+    worksheet.getCell(sheetrow,3).value = person[2]
+    worksheet.getCell(sheetrow,4).value = person[3]
+    worksheet.getCell(sheetrow,5).value = person[4]
+    worksheet.getCell(sheetrow,6).value = person[5]
+    worksheet.getCell(sheetrow,15).value = person[14]
+    worksheet.getCell(sheetrow,16).value = "' "
 }
 
 async function renderPaymentBaskets(worksheet, paymentBaskets){
