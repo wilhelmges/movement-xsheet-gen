@@ -133,7 +133,6 @@ async function getRowsFromPersonsTable() {
         row.eachCell({includeEmpty: true}, (cell, colNumber) => {
             const value = getCellText(cell.value);
             columns.push(value)
-            //console.log(`Column ${colNumber}:`, value);
         });
         data.push(columns)
     }
